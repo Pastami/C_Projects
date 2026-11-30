@@ -1,48 +1,56 @@
 #include <stdio.h>
 #include <stdbool.h>
+#include <ctype.h>
 
-// Macros related to the menu options
+// Difficulty options
 #define BEGINNER_DIFF 1
 #define INTERMEDIARY_DIFF 2
 #define SPECIALIST_DIFF 3
 
-// Macros related to the beginner difficulty
+// Quantity of rows, columns, and mines of each difficulty
 #define BEGINNER_ROWS 9
 #define BEGINNER_COLS 9
 #define BEGINNER_MINES 10
-
-// Macros related to the intermediary difficulty
 #define INTERMEDIARY_ROWS 16
 #define INTERMEDIARY_COLS 16
 #define INTERMEDIARY_MINES 40
-
-// Macros related to the specialist difficulty
 #define SPECIALIST_ROWS 16
 #define SPECIALIST_COLS 25
 #define SPECIALIST_MINES 84
 
-// Macros related to the board
 #define CELL_HIDDEN '#'
-#define MIN_COL_INDEX 1
-#define MIN_ROW_INDEX 'A'
 
-// Macros related to the READ_NUMBER funtion
+// Minimum row and column indexes
+#define MIN_ROW_INDEX 'A'
+#define MIN_COL_INDEX 1
+
+#define ACT_INDEX 0
+#define ROW_INDEX 1
+#define COL_INDEX 2
+
+#define MOVE_MAX_LEN 3 // Maximum length of the move input
+
 #define DIGIT_MIN '0'
 #define DIGIT_MAX '9'
 #define NUMBER_MAX 32767
-#define INVALID_NUMBER (-1)
+#define INVALID_INPUT (-1) // This program does not use negative numbers, so the invalid input can be a negative number
 
 void initialize_arrays(int rows, int cols, char board[rows][cols], bool is_mine[rows][cols]);
 void print_board(int rows, int cols, char board[rows][cols]);
+
+void read_move(int n, int move[n]);
+bool validate_move(int rows, int cols, int n, int move[n]);
+
 int read_number(void);
 void clean_buffer(void);
 
 int main(void) {
-	// Initialize the variables with INVALID_NUMBER as a sentinel value
-	int diff = INVALID_NUMBER;
-	int rows = INVALID_NUMBER;
-	int cols = INVALID_NUMBER;
-	int mines = INVALID_NUMBER;
+	// Initialize the variables with INVALID_INPUT as a sentinel value
+	int diff = INVALID_INPUT;
+	int rows = INVALID_INPUT;
+	int cols = INVALID_INPUT;
+	int mines = INVALID_INPUT;
+	// Read, validate and assign the difficulty input
 	do {
 		printf("Select the difficulty:\n");
 		printf("1 - Beginner\n");
@@ -51,7 +59,9 @@ int main(void) {
 
 		printf("Difficulty: ");
 		diff = read_number();
+		putchar('\n');
 
+		// Assign the number of rows, columns and mines or print an error message
 		switch (diff) {
 			case BEGINNER_DIFF:
 				rows = BEGINNER_ROWS;
@@ -73,11 +83,22 @@ int main(void) {
 		}
 	} while (diff != BEGINNER_DIFF && diff != INTERMEDIARY_DIFF && diff != SPECIALIST_DIFF);
 
+	// Initialize the arrays
 	char board[rows][cols];
 	bool is_mine[rows][cols];
 	initialize_arrays(rows, cols, board, is_mine);
 
 	print_board(rows, cols, board);
+
+	int move[MOVE_MAX_LEN];
+	// Validate the move input
+	do {
+		printf("Enter a move (example: r F10): ");
+		read_move(MOVE_MAX_LEN, move);
+	} while (!validate_move(rows, cols, MOVE_MAX_LEN, move));
+	// Convert the positions to the indexes of the row and column
+	move[ROW_INDEX] -= MIN_ROW_INDEX;
+	move[COL_INDEX] -= MIN_COL_INDEX;
 
 	return 0;
 }
@@ -112,11 +133,74 @@ void print_board(int rows, int cols, char board[rows][cols]) {
 		}
 		putchar('\n');
 	}
+	putchar('\n');
+}
+
+/***********************************************************************************
+ * READ_MOVE: Initialize the move array with INVALID_INPUT, then assign the action *
+ *            and row positions in uppercase form, and finally assign the column   *
+ *            position with read_number(). If the for loop encounters a newline    *
+ *            character in the input, return.                                      *
+ ***********************************************************************************/
+void read_move(int n, int move[n]) {
+	// Initialize the array
+	for (int i = 0; i < n; i++) {
+		move[i] = INVALID_INPUT;
+	}
+
+	// Read the action and row input
+	for (int i = ACT_INDEX; i <= ROW_INDEX; i++) {
+		int ch = getchar();
+
+		// Skip blank spaces
+		while (ch == ' ') {
+			ch = getchar();
+		}
+
+		if (ch == '\n') {
+			return;
+		}
+
+		move[i] = toupper((unsigned char) ch);
+	}
+
+	// Read the column input
+	move[COL_INDEX] = read_number();
+}
+
+/********************************************************************************
+ * VALIDATE_MOVE: Validate the positions stored in the move array; return false *
+ *                and print an error message if any position is invalid, or     *
+ *                true if all are valid.                                        *
+ ********************************************************************************/
+bool validate_move(int rows, int cols, int n, int move[n]) {
+	// Validate the action and row input
+	if (move[ACT_INDEX] == INVALID_INPUT) {
+		printf("Empty action!\n\n");
+		return false;
+	} else if (move[ROW_INDEX] == INVALID_INPUT) {
+		printf("Empty row!\n\n");
+		return false;
+	} else if (move[ACT_INDEX] != 'R' && move[ACT_INDEX] != 'F') {
+		printf("The first character must be \"R\" or \"F\"!\n\n");
+		return false;
+	} else if (move[ROW_INDEX] < MIN_ROW_INDEX || move[ROW_INDEX] > MIN_ROW_INDEX + rows - 1) {
+		printf("Invalid row! The row must be between %c and %c!\n\n", MIN_ROW_INDEX, MIN_ROW_INDEX + rows - 1);
+		return false;
+	}
+
+	// Validate the column input
+	if (move[COL_INDEX] < MIN_COL_INDEX || move[COL_INDEX] > MIN_COL_INDEX + cols - 1) {
+		printf("Invalid or empty column! The column must be between %d and %d\n\n", MIN_COL_INDEX, MIN_COL_INDEX + cols - 1);
+		return false;
+	}
+
+	return true;
 }
 
 /****************************************************************************************
  * READ_NUMBER: Read each digit of a number with char type and assemble an int number,  *
- *              then return the number. If the input is invalid, return INVALID_NUMBER. *
+ *              then return the number. If the input is invalid, return INVALID_INPUT. *
  ****************************************************************************************/
 int read_number(void) {
 	char ch = getchar();
@@ -132,7 +216,7 @@ int read_number(void) {
 
 	// If the next character is the newline, the input is invalid
 	if (ch == '\n') {
-		return INVALID_NUMBER;
+		return INVALID_INPUT;
 	}
 
 	int number = 0;
@@ -146,11 +230,11 @@ int read_number(void) {
 
 		// If number is bigger than max_accumulated, it will exceed
 		// NUMBER_MAX in the next operation. Call clean_buffer() and
-		// return INVALID_NUMBER
+		// return INVALID_INPUT
 		if (number > max_accumulated) {
 			clean_buffer();
 
-			return INVALID_NUMBER;
+			return INVALID_INPUT;
 		}
 
 		number = number * 10 + digit;
@@ -162,7 +246,7 @@ int read_number(void) {
 	if (ch != '\n') {
 		clean_buffer();
 
-		return INVALID_NUMBER;
+		return INVALID_INPUT;
 	}
 
 	// If the value of sign is '-', return the negative value of number
