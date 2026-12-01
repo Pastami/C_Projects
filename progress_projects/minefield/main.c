@@ -24,16 +24,22 @@
 #define MIN_ROW_INDEX 'A'
 #define MIN_COL_INDEX 1
 
+// Indexes of each value of the move and diff arrays
 #define ACT_INDEX 0
+#define MINE_INDEX 0
 #define ROW_INDEX 1
 #define COL_INDEX 2
 
-#define MOVE_MAX_LEN 3 // Maximum length of the move input
+// Length of the move and difficulty arrays
+#define MOVE_LEN 3
+#define DIFF_LEN 3
 
 #define DIGIT_MIN '0'
 #define DIGIT_MAX '9'
 #define NUMBER_MAX 32767
 #define INVALID_INPUT (-1) // This program does not use negative numbers, so the invalid input can be a negative number
+
+bool read_diff(int n, int diff[n]);
 
 void initialize_arrays(int rows, int cols, char board[rows][cols], bool is_mine[rows][cols]);
 void print_board(int rows, int cols, char board[rows][cols]);
@@ -45,62 +51,77 @@ int read_number(void);
 void clean_buffer(void);
 
 int main(void) {
-	// Initialize the variables with INVALID_INPUT as a sentinel value
-	int diff = INVALID_INPUT;
-	int rows = INVALID_INPUT;
-	int cols = INVALID_INPUT;
-	int mines = INVALID_INPUT;
-	// Read, validate and assign the difficulty input
+	printf("=================\n");
+	printf("    MINEFIELD    \n");
+	printf("=================\n\n");
+
+	printf("Select the difficulty:\n");
+	printf("1 - Beginner\n");
+	printf("2 - Intermediary\n");
+	printf("3 - Specialist\n\n");
+	int diff[DIFF_LEN];
+	// Read and validate the difficulty input
 	do {
-		printf("Select the difficulty:\n");
-		printf("1 - Beginner\n");
-		printf("2 - Intermediary\n");
-		printf("3 - Specialist\n\n");
-
 		printf("Difficulty: ");
-		diff = read_number();
-		putchar('\n');
+	} while (!read_diff(DIFF_LEN, diff));
+	putchar('\n');
 
-		// Assign the number of rows, columns and mines or print an error message
-		switch (diff) {
-			case BEGINNER_DIFF:
-				rows = BEGINNER_ROWS;
-				cols = BEGINNER_COLS;
-				mines = BEGINNER_MINES;
-				break;
-			case INTERMEDIARY_DIFF:
-				rows = INTERMEDIARY_ROWS;
-				cols = INTERMEDIARY_COLS;
-				mines = INTERMEDIARY_MINES;
-				break;
-			case SPECIALIST_DIFF:
-				rows = SPECIALIST_ROWS;
-				cols = SPECIALIST_COLS;
-				mines = SPECIALIST_MINES;
-				break;
-			default:
-				printf("Invalid difficulty!\n\n");
-		}
-	} while (diff != BEGINNER_DIFF && diff != INTERMEDIARY_DIFF && diff != SPECIALIST_DIFF);
+	// Assign the number of rows, columns and mines to improve code readability
+	int rows = diff[ROW_INDEX];
+	int cols = diff[COL_INDEX];
+	int mines = diff[MINE_INDEX];
 
-	// Initialize the arrays
+	// Initialize the board and is_mine arrays
 	char board[rows][cols];
 	bool is_mine[rows][cols];
 	initialize_arrays(rows, cols, board, is_mine);
 
 	print_board(rows, cols, board);
 
-	int move[MOVE_MAX_LEN];
-	// Validate the move input
+	int move[MOVE_LEN];
+	// Read and validate the move input
 	do {
 		printf("Enter a move (example: r F10): ");
-		read_move(MOVE_MAX_LEN, move);
-	} while (!validate_move(rows, cols, MOVE_MAX_LEN, move));
+		read_move(MOVE_LEN, move);
+	} while (!validate_move(rows, cols, MOVE_LEN, move));
 	// Convert the positions to the indexes of the row and column
 	move[ROW_INDEX] -= MIN_ROW_INDEX;
 	move[COL_INDEX] -= MIN_COL_INDEX;
 
 	return 0;
+}
+
+/*************************************************************************************
+ * READ_DIFF: Call read_number() to read the difficulty and validate it in a switch. *
+ *            If the difficulty is invalid, print an error message and return false; *
+ *            if it is valid, store the number of rows, columns and mines in the     *
+ *            diff array and return true.                                            *
+ *************************************************************************************/
+bool read_diff(int n, int diff[n]) {
+	int difficulty = read_number();
+
+	// Assign and validate the difficulty input
+	switch (difficulty) {
+		case BEGINNER_DIFF:
+			diff[ROW_INDEX] = BEGINNER_ROWS;
+			diff[COL_INDEX] = BEGINNER_COLS;
+			diff[MINE_INDEX] = BEGINNER_MINES;
+			break;
+		case INTERMEDIARY_DIFF:
+			diff[ROW_INDEX] = INTERMEDIARY_ROWS;
+			diff[COL_INDEX] = INTERMEDIARY_COLS;
+			diff[MINE_INDEX] = INTERMEDIARY_MINES;
+			break;
+		case SPECIALIST_DIFF:
+			diff[ROW_INDEX] = SPECIALIST_ROWS;
+			diff[COL_INDEX] = SPECIALIST_COLS;
+			diff[MINE_INDEX] = SPECIALIST_MINES;
+			break;
+		default:
+			printf("Invalid difficulty!\n\n");
+			return false;
+	}
+	return true;
 }
 
 /********************************************************************************
