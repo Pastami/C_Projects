@@ -20,7 +20,7 @@
 #define SPECIALIST_COLS 25
 #define SPECIALIST_MINES 84
 
-#define CELL_HIDDEN '#'
+#define CELL_HIDDEN '#' // Character that represents a hidden cell
 
 // Minimum row and column indexes
 #define MIN_ROW_INDEX 'A'
@@ -36,11 +36,13 @@
 #define MOVE_LEN 3
 #define DIFF_LEN 3
 
-#define SAFETY_RADIUS 1 // The radius of safe cells around the first move
+#define ADJACENT_RADIUS 1 // The adjacent cells around the move
 
+// Minimum and maximum digit characters
 #define DIGIT_MIN '0'
 #define DIGIT_MAX '9'
-#define NUMBER_MAX 32767
+
+#define NUMBER_MAX 32767 // The maximum accepted by a 16-bit integer
 #define INVALID_INPUT (-1) // This program does not use negative numbers, so the invalid input can be a negative number
 
 bool read_diff(int n, int diff[n]);
@@ -51,7 +53,8 @@ void print_board(int rows, int cols, char board[rows][cols]);
 void read_move(int n, int move[n]);
 bool validate_move(int rows, int cols, int n, int move[n]);
 
-void draw_mines(int mine_counter, int rows, int cols, bool is_mine[rows][cols], int first_move_row, int first_move_col);
+void draw_mines(int rows, int cols, bool is_mine[rows][cols], int mine_counter, int first_move_row, int first_move_col);
+int adjacent_mine_counter(int rows, int cols, bool is_mine[rows][cols], int move_row, int move_col);
 
 int read_number(void);
 void clean_buffer(void);
@@ -77,34 +80,39 @@ int main(void) {
 	putchar('\n');
 
 	// Assign the number of rows, columns and mines to improve code readability
-	int rows = diff[ROW_INDEX];
-	int cols = diff[COL_INDEX];
-	int mines = diff[MINE_INDEX];
+	int diff_rows = diff[ROW_INDEX];
+	int diff_cols = diff[COL_INDEX];
+	int diff_mines = diff[MINE_INDEX];
 
 	// Initialize the board and is_mine arrays
-	char board[rows][cols];
-	bool is_mine[rows][cols];
-	initialize_arrays(rows, cols, board, is_mine);
+	char board[diff_rows][diff_cols];
+	bool is_mine[diff_rows][diff_cols];
+	initialize_arrays(diff_rows, diff_cols, board, is_mine);
 
 	bool bombs_drawn = false;
 
 	for (;;) {
-		print_board(rows, cols, board);
+		print_board(diff_rows, diff_cols, board);
 
 		int move[MOVE_LEN];
 		// Read and validate the move input
 		do {
 			printf("Enter a move (example: r F10): ");
 			read_move(MOVE_LEN, move);
-		} while (!validate_move(rows, cols, MOVE_LEN, move));
-		// Convert the positions to the indexes of the row and column
-		move[ROW_INDEX] -= MIN_ROW_INDEX;
-		move[COL_INDEX] -= MIN_COL_INDEX;
+		} while (!validate_move(diff_rows, diff_cols, MOVE_LEN, move));
 
-		if (!bombs_drawn && move[ACT_INDEX] == 'R') {
-			draw_mines(mines, rows, cols, is_mine, move[ROW_INDEX], move[COL_INDEX]);
+		// Convert the positions to the indexes of the row and column and
+		// assign the act, row and column to improve code readability
+		int move_act = move[ACT_INDEX];
+		int move_row = move[ROW_INDEX] - MIN_ROW_INDEX;
+		int move_col = move[COL_INDEX] - MIN_COL_INDEX;
+
+		if (!bombs_drawn && move_act == 'R') {
+			draw_mines(diff_rows, diff_cols, is_mine, diff_mines, move_row, move_col);
 			bombs_drawn = true;
 		}
+
+		adjacent_mine_counter(diff_rows, diff_cols, is_mine, move_row, move_col);
 	}
 
 	return 0;
@@ -240,13 +248,13 @@ bool validate_move(int rows, int cols, int n, int move[n]) {
 
 /***********************************************************************************
  * DRAW_MINES: Draw the row and column, then verify whether the drawn cell         *
- *             already has a mine or is in the safety radius (the cells around     *
+ *             already has a mine or is in the adjacent radius (the cells around   *
  *             the first move); in either case, draw the row and column again.     *
  *             If the drawn row and column pass the verification, assign true to   *
  *             is_mine[drawn_row][drawn_col] and decrement the mine counter.       *
  *             The loop ends when the counter reaches 0.                           *
  ***********************************************************************************/
-void draw_mines(int mine_counter, int rows, int cols, bool is_mine[rows][cols], int first_move_row, int first_move_col) {
+void draw_mines(int rows, int cols, bool is_mine[rows][cols], int mine_counter, int first_move_row, int first_move_col) {
     while (mine_counter != 0) {
         // Draw the row and the column
         int drawn_row = rand() % rows;
@@ -257,9 +265,9 @@ void draw_mines(int mine_counter, int rows, int cols, bool is_mine[rows][cols], 
             continue;
         }
 
-        // If the cell is in the safety radius of the first move, draw again
-        if (first_move_row - SAFETY_RADIUS <= drawn_row && drawn_row <= first_move_row + SAFETY_RADIUS) {
-            if (first_move_col - SAFETY_RADIUS <= drawn_col && drawn_col <= first_move_col + SAFETY_RADIUS) {
+        // If the cell is in the adjacent radius of the first move, draw again
+        if (first_move_row - ADJACENT_RADIUS <= drawn_row && drawn_row <= first_move_row + ADJACENT_RADIUS) {
+            if (first_move_col - ADJACENT_RADIUS <= drawn_col && drawn_col <= first_move_col + ADJACENT_RADIUS) {
                 continue;
             }
         }
@@ -269,10 +277,41 @@ void draw_mines(int mine_counter, int rows, int cols, bool is_mine[rows][cols], 
     }
 }
 
+/***************************************************************************************
+ * ADJACENT_MINE_COUNTER: Count the number of adjacent mines of the move. If i or j    *
+ *                        are negative, greater than or equal to the number of rows or *
+ *                        columns, or equal to the move row and column, continue to    *
+ *                        the next iteration. After the loop, return mine_counter.     *
+ ***************************************************************************************/
+int adjacent_mine_counter(int rows, int cols, bool is_mine[rows][cols], int move_row, int move_col) {
+	int mine_counter = 0;
+	// Count the number of mines
+	for (int i = move_row - ADJACENT_RADIUS; i <= move_row + ADJACENT_RADIUS; i++) {
+		for (int j = move_col - ADJACENT_RADIUS; j <= move_col + ADJACENT_RADIUS; j++) {
+			// Continue to the next iteration if i or j are negative or
+			// greater than or equal to the number of rows or columns
+			if (i < 0 || j < 0 || i >= rows || j >= cols) {
+				continue;
+			}
+
+			// Continue to the next iteration if i and j are
+			// equal to the move row and column
+			if (i == move_row && j == move_col) {
+				continue;
+			}
+
+			if (is_mine[i][j]) {
+			 	mine_counter++;
+			}
+		}
+	}
+	return mine_counter;
+}
+
 /*****************************************************************************************
  * READ_NUMBER: Read each digit of a number with char type and assemble an int number    *
  *              then return the number. If the input is invalid, return INVALID_INPUT.   *
- ****************************************************************************************/
+ *****************************************************************************************/
 int read_number(void) {
 	char ch = getchar();
 
