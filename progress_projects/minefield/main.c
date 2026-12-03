@@ -1,6 +1,8 @@
 #include <stdio.h>
 #include <stdbool.h>
 #include <ctype.h>
+#include <stdlib.h>
+#include <time.h>
 
 // Difficulty options
 #define BEGINNER_DIFF 1
@@ -34,6 +36,8 @@
 #define MOVE_LEN 3
 #define DIFF_LEN 3
 
+#define SAFETY_RADIUS 1 // The radius of safe cells around the first move
+
 #define DIGIT_MIN '0'
 #define DIGIT_MAX '9'
 #define NUMBER_MAX 32767
@@ -47,6 +51,8 @@ void print_board(int rows, int cols, char board[rows][cols]);
 void read_move(int n, int move[n]);
 bool validate_move(int rows, int cols, int n, int move[n]);
 
+void draw_mines(int mine_counter, int rows, int cols, bool is_mine[rows][cols], int first_move_row, int first_move_col);
+
 int read_number(void);
 void clean_buffer(void);
 
@@ -55,12 +61,16 @@ int main(void) {
 	printf("    MINEFIELD    \n");
 	printf("=================\n\n");
 
+	// Initialize the random number generator
+	srand((unsigned) time(NULL));
+
 	printf("Select the difficulty:\n");
 	printf("1 - Beginner\n");
 	printf("2 - Intermediary\n");
 	printf("3 - Specialist\n\n");
-	int diff[DIFF_LEN];
+
 	// Read and validate the difficulty input
+	int diff[DIFF_LEN];
 	do {
 		printf("Difficulty: ");
 	} while (!read_diff(DIFF_LEN, diff));
@@ -76,27 +86,36 @@ int main(void) {
 	bool is_mine[rows][cols];
 	initialize_arrays(rows, cols, board, is_mine);
 
-	print_board(rows, cols, board);
+	bool bombs_drawn = false;
 
-	int move[MOVE_LEN];
-	// Read and validate the move input
-	do {
-		printf("Enter a move (example: r F10): ");
-		read_move(MOVE_LEN, move);
-	} while (!validate_move(rows, cols, MOVE_LEN, move));
-	// Convert the positions to the indexes of the row and column
-	move[ROW_INDEX] -= MIN_ROW_INDEX;
-	move[COL_INDEX] -= MIN_COL_INDEX;
+	for (;;) {
+		print_board(rows, cols, board);
+
+		int move[MOVE_LEN];
+		// Read and validate the move input
+		do {
+			printf("Enter a move (example: r F10): ");
+			read_move(MOVE_LEN, move);
+		} while (!validate_move(rows, cols, MOVE_LEN, move));
+		// Convert the positions to the indexes of the row and column
+		move[ROW_INDEX] -= MIN_ROW_INDEX;
+		move[COL_INDEX] -= MIN_COL_INDEX;
+
+		if (!bombs_drawn && move[ACT_INDEX] == 'R') {
+			draw_mines(mines, rows, cols, is_mine, move[ROW_INDEX], move[COL_INDEX]);
+			bombs_drawn = true;
+		}
+	}
 
 	return 0;
 }
 
-/*************************************************************************************
- * READ_DIFF: Call read_number() to read the difficulty and validate it in a switch. *
- *            If the difficulty is invalid, print an error message and return false; *
- *            if it is valid, store the number of rows, columns and mines in the     *
- *            diff array and return true.                                            *
- *************************************************************************************/
+/***************************************************************************************
+ * READ_DIFF: Call read_number() to read the difficulty and validate it in a switch.   *
+ *            If the difficulty is invalid, print an error message and return false;   *
+ *            if it is valid, store the number of rows, columns and mines in the       *
+ *            diff array and return true.                                              *
+ ***************************************************************************************/
 bool read_diff(int n, int diff[n]) {
 	int difficulty = read_number();
 
@@ -124,10 +143,10 @@ bool read_diff(int n, int diff[n]) {
 	return true;
 }
 
-/********************************************************************************
- * INITIALIZE_ARRAYS: Initialize the board array with the CELL_HIDDEN character *
- *                    and the is_mine array with false.                         *
- ********************************************************************************/
+/**********************************************************************************
+ * INITIALIZE_ARRAYS: Initialize the board array with the CELL_HIDDEN character   *
+ *                    and the is_mine array with false.                           *
+ **********************************************************************************/
 void initialize_arrays(int rows, int cols, char board[rows][cols], bool is_mine[rows][cols]) {
 	for (int i = 0; i < rows; i++) {
 		for (int j = 0; j < cols; j++) {
@@ -137,9 +156,9 @@ void initialize_arrays(int rows, int cols, char board[rows][cols], bool is_mine[
 	}
 }
 
-/*************************************************************************************
- * PRINT_BOARD: Print the row and column indexes and the current state of the board. *
- *************************************************************************************/
+/***************************************************************************************
+ * PRINT_BOARD: Print the row and column indexes and the current state of the board.   *
+ ***************************************************************************************/
 void print_board(int rows, int cols, char board[rows][cols]) {
 	printf("   ");
 	for (int i = 0; i < cols; i++) {
@@ -157,12 +176,12 @@ void print_board(int rows, int cols, char board[rows][cols]) {
 	putchar('\n');
 }
 
-/***********************************************************************************
- * READ_MOVE: Initialize the move array with INVALID_INPUT, then assign the action *
- *            and row positions in uppercase form, and finally assign the column   *
- *            position with read_number(). If the for loop encounters a newline    *
- *            character in the input, return.                                      *
- ***********************************************************************************/
+/*************************************************************************************
+ * READ_MOVE: Initialize the move array with INVALID_INPUT, then assign the action   *
+ *            and row positions in uppercase form, and finally assign the column     *
+ *            position with read_number(). If the for loop encounters a newline      *
+ *            character in the input, return.                                        *
+ *************************************************************************************/
 void read_move(int n, int move[n]) {
 	// Initialize the array
 	for (int i = 0; i < n; i++) {
@@ -189,11 +208,11 @@ void read_move(int n, int move[n]) {
 	move[COL_INDEX] = read_number();
 }
 
-/********************************************************************************
- * VALIDATE_MOVE: Validate the positions stored in the move array; return false *
- *                and print an error message if any position is invalid, or     *
- *                true if all are valid.                                        *
- ********************************************************************************/
+/**********************************************************************************
+ * VALIDATE_MOVE: Validate the positions stored in the move array; return false   *
+ *                and print an error message if any position is invalid, or       *
+ *                true if all are valid.                                          *
+ **********************************************************************************/
 bool validate_move(int rows, int cols, int n, int move[n]) {
 	// Validate the action and row input
 	if (move[ACT_INDEX] == INVALID_INPUT) {
@@ -219,9 +238,40 @@ bool validate_move(int rows, int cols, int n, int move[n]) {
 	return true;
 }
 
-/****************************************************************************************
- * READ_NUMBER: Read each digit of a number with char type and assemble an int number,  *
- *              then return the number. If the input is invalid, return INVALID_INPUT. *
+/***********************************************************************************
+ * DRAW_MINES: Draw the row and column, then verify whether the drawn cell         *
+ *             already has a mine or is in the safety radius (the cells around     *
+ *             the first move); in either case, draw the row and column again.     *
+ *             If the drawn row and column pass the verification, assign true to   *
+ *             is_mine[drawn_row][drawn_col] and decrement the mine counter.       *
+ *             The loop ends when the counter reaches 0.                           *
+ ***********************************************************************************/
+void draw_mines(int mine_counter, int rows, int cols, bool is_mine[rows][cols], int first_move_row, int first_move_col) {
+    while (mine_counter != 0) {
+        // Draw the row and the column
+        int drawn_row = rand() % rows;
+        int drawn_col = rand() % cols;
+
+        // If the cell already has a mine, draw again
+        if (is_mine[drawn_row][drawn_col]) {
+            continue;
+        }
+
+        // If the cell is in the safety radius of the first move, draw again
+        if (first_move_row - SAFETY_RADIUS <= drawn_row && drawn_row <= first_move_row + SAFETY_RADIUS) {
+            if (first_move_col - SAFETY_RADIUS <= drawn_col && drawn_col <= first_move_col + SAFETY_RADIUS) {
+                continue;
+            }
+        }
+
+        is_mine[drawn_row][drawn_col] = true;
+        mine_counter--;
+    }
+}
+
+/*****************************************************************************************
+ * READ_NUMBER: Read each digit of a number with char type and assemble an int number    *
+ *              then return the number. If the input is invalid, return INVALID_INPUT.   *
  ****************************************************************************************/
 int read_number(void) {
 	char ch = getchar();
@@ -278,9 +328,9 @@ int read_number(void) {
 	return number;
 }
 
-/******************************************************************************
- * CLEAN_BUFFER: Discard the remaining input including the newline character. *
- ******************************************************************************/
+/********************************************************************************
+ * CLEAN_BUFFER: Discard the remaining input including the newline character.   *
+ ********************************************************************************/
 void clean_buffer(void) {
 	while (getchar() != '\n') {
 		;
