@@ -20,7 +20,10 @@
 #define SPECIALIST_COLS 25
 #define SPECIALIST_MINES 84
 
+#define REVEAL 'R'
+#define FLAG 'F'
 #define CELL_HIDDEN '#' // Character that represents a hidden cell
+#define CELL_REVEALED '.' // Character that represents a revealed cell
 
 // Minimum row and column indexes
 #define MIN_ROW_INDEX 'A'
@@ -54,6 +57,7 @@ void read_move(int n, int move[n]);
 bool validate_move(int rows, int cols, int n, int move[n]);
 
 void draw_mines(int rows, int cols, bool is_mine[rows][cols], int mine_counter, int first_move_row, int first_move_col);
+int reveal_cell(int rows, int cols, char board[rows][cols], bool is_mine[rows][cols], int move_row, int move_col);
 int adjacent_mine_counter(int rows, int cols, bool is_mine[rows][cols], int move_row, int move_col);
 
 int read_number(void);
@@ -80,26 +84,29 @@ int main(void) {
 	putchar('\n');
 
 	// Assign the number of rows, columns and mines to improve code readability
-	int diff_rows = diff[ROW_INDEX];
-	int diff_cols = diff[COL_INDEX];
-	int diff_mines = diff[MINE_INDEX];
+	int rows = diff[ROW_INDEX];
+	int cols = diff[COL_INDEX];
+	int mines = diff[MINE_INDEX];
 
 	// Initialize the board and is_mine arrays
-	char board[diff_rows][diff_cols];
-	bool is_mine[diff_rows][diff_cols];
-	initialize_arrays(diff_rows, diff_cols, board, is_mine);
+	char board[rows][cols];
+	bool is_mine[rows][cols];
+	initialize_arrays(rows, cols, board, is_mine);
 
 	bool bombs_drawn = false;
 
-	for (;;) {
-		print_board(diff_rows, diff_cols, board);
+	int total_safe_cells = rows * cols - mines;
+	int reveal_counter = 0;
+	bool end_game = false;
+	do {
+		print_board(rows, cols, board);
 
 		int move[MOVE_LEN];
 		// Read and validate the move input
 		do {
 			printf("Enter a move (example: r F10): ");
 			read_move(MOVE_LEN, move);
-		} while (!validate_move(diff_rows, diff_cols, MOVE_LEN, move));
+		} while (!validate_move(rows, cols, MOVE_LEN, move));
 
 		// Convert the positions to the indexes of the row and column and
 		// assign the act, row and column to improve code readability
@@ -107,13 +114,20 @@ int main(void) {
 		int move_row = move[ROW_INDEX] - MIN_ROW_INDEX;
 		int move_col = move[COL_INDEX] - MIN_COL_INDEX;
 
-		if (!bombs_drawn && move_act == 'R') {
-			draw_mines(diff_rows, diff_cols, is_mine, diff_mines, move_row, move_col);
-			bombs_drawn = true;
-		}
+		if (move_act == REVEAL) {
+			if (!bombs_drawn) {
+				draw_mines(rows, cols, is_mine, mines, move_row, move_col);
+				bombs_drawn = true;
+			}
 
-		adjacent_mine_counter(diff_rows, diff_cols, is_mine, move_row, move_col);
-	}
+			reveal_counter += reveal_cell(rows, cols, board, is_mine, move_row, move_col);
+
+			// End the game if all the cells without mines were revealed
+			if (reveal_counter == total_safe_cells) {
+				end_game = true;
+			}
+		}
+	} while (!end_game);
 
 	return 0;
 }
@@ -229,7 +243,7 @@ bool validate_move(int rows, int cols, int n, int move[n]) {
 	} else if (move[ROW_INDEX] == INVALID_INPUT) {
 		printf("Empty row!\n\n");
 		return false;
-	} else if (move[ACT_INDEX] != 'R' && move[ACT_INDEX] != 'F') {
+	} else if (move[ACT_INDEX] != REVEAL && move[ACT_INDEX] != FLAG) {
 		printf("The first character must be \"R\" or \"F\"!\n\n");
 		return false;
 	} else if (move[ROW_INDEX] < MIN_ROW_INDEX || move[ROW_INDEX] > MIN_ROW_INDEX + rows - 1) {
@@ -275,6 +289,52 @@ void draw_mines(int rows, int cols, bool is_mine[rows][cols], int mine_counter, 
         is_mine[drawn_row][drawn_col] = true;
         mine_counter--;
     }
+}
+
+/*****************************************************************************************
+ * REVEAL_CELL: Reveal the move cell and the adjacent cells if adjacent_mine_counter()   *
+ *              does not find any adjacent mine. Return 0 if the move is out of the      *
+ *              bounds of the board or if the cell is already revealed or flagged.       *
+ *              Return 1 and assign the number of adjacent mines to the board array if   *
+ *              adjacent_mine_counter() finds at least one adjacent mine. If the move    *
+ *              cell does not have any adjacent mine, assign CELL_REVEALED to the board  *
+ *              array, call reveal_cell() recursively for each adjacent cell, and        *
+ *              return the number of revealed cells.                                     *
+ *****************************************************************************************/
+int reveal_cell(int rows, int cols, char board[rows][cols], bool is_mine[rows][cols], int move_row, int move_col) {
+	// Return 0 if move_row or move_col are negative or greater
+	// than or equal to the number of rows or columns
+	if (move_row < 0 || move_col < 0 || move_row >= rows || move_col >= cols) {
+		return 0;
+	}
+
+	// Return 0 if the cell is not the CELL_HIDDEN character
+	if (board[move_row][move_col] != CELL_HIDDEN) {
+		return 0;
+	}
+
+	int mines = adjacent_mine_counter(rows, cols, is_mine, move_row, move_col);
+	// Assign the number of adjacent mines and return 1 if the adjacent_mine_counter()
+	// function finds at least one mine
+	if (mines != 0) {
+		board[move_row][move_col] = DIGIT_MIN + mines;
+		return 1;
+	}
+
+	// Reveal the cell
+	board[move_row][move_col] = CELL_REVEALED;
+
+	// Count the number of revealed cells
+	int reveal_counter = 1;
+
+	// Call the reveal_cell() function recursively and increment the reveal_counter
+	for (int i = move_row - ADJACENT_RADIUS; i <= move_row + ADJACENT_RADIUS; i++) {
+		for (int j = move_col - ADJACENT_RADIUS; j <= move_col + ADJACENT_RADIUS; j++) {
+			reveal_counter += reveal_cell(rows, cols, board, is_mine, i, j);
+		}
+	}
+
+	return reveal_counter;
 }
 
 /***************************************************************************************
