@@ -20,10 +20,14 @@
 #define SPECIALIST_COLS 25
 #define SPECIALIST_MINES 84
 
+// Possible actions
 #define REVEAL 'R'
 #define FLAG 'F'
-#define CELL_HIDDEN '#' // Character that represents a hidden cell
-#define CELL_REVEALED '.' // Character that represents a revealed cell
+
+// Characters that represent the cells
+#define CELL_HIDDEN '#'
+#define CELL_REVEALED '.'
+#define CELL_FLAGGED 'F'
 
 // Minimum row and column indexes
 #define MIN_ROW_INDEX 'A'
@@ -54,7 +58,7 @@ void initialize_arrays(int rows, int cols, char board[rows][cols], bool is_mine[
 void print_board(int rows, int cols, char board[rows][cols]);
 
 void read_move(int n, int move[n]);
-bool validate_move(int rows, int cols, int n, int move[n]);
+bool validate_move(int rows, int cols, char board[rows][cols], int n, int move[n]);
 
 void draw_mines(int rows, int cols, bool is_mine[rows][cols], int mine_counter, int first_move_row, int first_move_col);
 int reveal_cell(int rows, int cols, char board[rows][cols], bool is_mine[rows][cols], int move_row, int move_col);
@@ -106,7 +110,7 @@ int main(void) {
 		do {
 			printf("Enter a move (example: r F10): ");
 			read_move(MOVE_LEN, move);
-		} while (!validate_move(rows, cols, MOVE_LEN, move));
+		} while (!validate_move(rows, cols, board, MOVE_LEN, move));
 
 		// Convert the positions to the indexes of the row and column and
 		// assign the act, row and column to improve code readability
@@ -230,31 +234,55 @@ void read_move(int n, int move[n]) {
 	move[COL_INDEX] = read_number();
 }
 
-/**********************************************************************************
- * VALIDATE_MOVE: Validate the positions stored in the move array; return false   *
- *                and print an error message if any position is invalid, or       *
- *                true if all are valid.                                          *
- **********************************************************************************/
-bool validate_move(int rows, int cols, int n, int move[n]) {
+/*****************************************************************************************
+ * VALIDATE_MOVE: Validate the positions stored in the move array and the move cell      *
+ *                in the board array; return false and print an error message if any     *
+ *                position or cell is invalid, or return true if the positions and the   *
+ *                cell are valid.                                                        *
+ *****************************************************************************************/
+bool validate_move(int rows, int cols, char board[rows][cols], int n, int move[n]) {
+	int move_act = move[ACT_INDEX];
+	int move_row = move[ROW_INDEX];
+	int move_col = move[COL_INDEX];
+
 	// Validate the action and row input
-	if (move[ACT_INDEX] == INVALID_INPUT) {
+	if (move_act == INVALID_INPUT) {
 		printf("Empty action!\n\n");
 		return false;
-	} else if (move[ROW_INDEX] == INVALID_INPUT) {
+	} else if (move_row == INVALID_INPUT) {
 		printf("Empty row!\n\n");
 		return false;
-	} else if (move[ACT_INDEX] != REVEAL && move[ACT_INDEX] != FLAG) {
+	} else if (move_act != REVEAL && move_act != FLAG) {
 		printf("The first character must be \"R\" or \"F\"!\n\n");
 		return false;
-	} else if (move[ROW_INDEX] < MIN_ROW_INDEX || move[ROW_INDEX] > MIN_ROW_INDEX + rows - 1) {
+	} else if (move_row < MIN_ROW_INDEX || move_row > MIN_ROW_INDEX + rows - 1) {
 		printf("Invalid row! The row must be between %c and %c!\n\n", MIN_ROW_INDEX, MIN_ROW_INDEX + rows - 1);
 		return false;
 	}
 
 	// Validate the column input
-	if (move[COL_INDEX] < MIN_COL_INDEX || move[COL_INDEX] > MIN_COL_INDEX + cols - 1) {
-		printf("Invalid or empty column! The column must be between %d and %d\n\n", MIN_COL_INDEX, MIN_COL_INDEX + cols - 1);
+	if (move_col < MIN_COL_INDEX || move_col > MIN_COL_INDEX + cols - 1) {
+		printf("Invalid or empty column! The column must be between %d and %d!\n\n", MIN_COL_INDEX, MIN_COL_INDEX + cols - 1);
 		return false;
+	}
+
+	move_row -= MIN_ROW_INDEX;
+	move_col -= MIN_COL_INDEX;
+
+	// Validate the move
+	if (move_act == REVEAL) {
+		if (board[move_row][move_col] == CELL_FLAGGED) {
+			printf("Invalid move! You cannot reveal a flagged cell!\n\n");
+			return false;
+		} else if (board[move_row][move_col] != CELL_HIDDEN) {
+			printf("Invalid move! You cannot reveal a cell that is already revealed!\n\n");
+			return false;
+		}
+	} else if (move_act == FLAG) {
+		if (board[move_row][move_col] != CELL_HIDDEN && board[move_row][move_col] != CELL_FLAGGED) {
+			printf("Invalid move! You cannot flag a revealed cell!\n\n");
+			return false;
+		}
 	}
 
 	return true;
