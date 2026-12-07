@@ -55,13 +55,14 @@
 bool read_diff(int n, int diff[n]);
 
 void initialize_arrays(int rows, int cols, char board[rows][cols], bool is_mine[rows][cols]);
-void print_board(int rows, int cols, char board[rows][cols]);
+void print_board(int rows, int cols, char board[rows][cols], int remaining_flags);
 
 void read_move(int n, int move[n]);
 bool validate_move(int rows, int cols, char board[rows][cols], int n, int move[n]);
 
 void draw_mines(int rows, int cols, bool is_mine[rows][cols], int mine_counter, int first_move_row, int first_move_col);
 int reveal_cell(int rows, int cols, char board[rows][cols], bool is_mine[rows][cols], int move_row, int move_col);
+int flag_cell(int rows, int cols, char board[rows][cols], int move_row, int move_col);
 int adjacent_mine_counter(int rows, int cols, bool is_mine[rows][cols], int move_row, int move_col);
 
 int read_number(void);
@@ -97,13 +98,22 @@ int main(void) {
 	bool is_mine[rows][cols];
 	initialize_arrays(rows, cols, board, is_mine);
 
-	bool bombs_drawn = false;
+	// Number of remaining flags
+	int remaining_flags = mines;
 
+	// Indicate whether mines were drawn
+	bool mines_drawn = false;
+
+	// Total of cells without mines
 	int total_safe_cells = rows * cols - mines;
+
+	// Number of revealed cells
 	int reveal_counter = 0;
+
+	// End the game when end_game is true
 	bool end_game = false;
 	do {
-		print_board(rows, cols, board);
+		print_board(rows, cols, board, remaining_flags);
 
 		int move[MOVE_LEN];
 		// Read and validate the move input
@@ -119,9 +129,9 @@ int main(void) {
 		int move_col = move[COL_INDEX] - MIN_COL_INDEX;
 
 		if (move_act == REVEAL) {
-			if (!bombs_drawn) {
+			if (!mines_drawn) {
 				draw_mines(rows, cols, is_mine, mines, move_row, move_col);
-				bombs_drawn = true;
+				mines_drawn = true;
 			}
 
 			reveal_counter += reveal_cell(rows, cols, board, is_mine, move_row, move_col);
@@ -130,6 +140,8 @@ int main(void) {
 			if (reveal_counter == total_safe_cells) {
 				end_game = true;
 			}
+		} else if (move_act == FLAG) {
+			remaining_flags += flag_cell(rows, cols, board, move_row, move_col);
 		}
 	} while (!end_game);
 
@@ -182,10 +194,13 @@ void initialize_arrays(int rows, int cols, char board[rows][cols], bool is_mine[
 	}
 }
 
-/***************************************************************************************
- * PRINT_BOARD: Print the row and column indexes and the current state of the board.   *
- ***************************************************************************************/
-void print_board(int rows, int cols, char board[rows][cols]) {
+/******************************************************************************************
+ * PRINT_BOARD: Print the number of remaining flags, the row and column indexes and the   *
+ *              current state of the board.                                               *
+ ******************************************************************************************/
+void print_board(int rows, int cols, char board[rows][cols], int remaining_flags) {
+	printf("Remaining flags: %d\n\n", remaining_flags);
+
 	printf("   ");
 	for (int i = 0; i < cols; i++) {
 		printf("%3.2d", MIN_COL_INDEX + i);
@@ -363,6 +378,22 @@ int reveal_cell(int rows, int cols, char board[rows][cols], bool is_mine[rows][c
 	}
 
 	return reveal_counter;
+}
+
+/**************************************************************************************
+ * FLAG_CELL: Flag the move cell if it is not flagged or unflag it if it is already   *
+ *            flagged. Return -1 if the cell was flagged or 1 if it was unflagged,    *
+ *            which is the change in the number of remaining flags.                   *
+ **************************************************************************************/
+int flag_cell(int rows, int cols, char board[rows][cols], int move_row, int move_col) {
+	// Flag or unflag the cell
+	if (board[move_row][move_col] != CELL_FLAGGED) {
+		board[move_row][move_col] = CELL_FLAGGED;
+		return -1;
+	} else {
+		board[move_row][move_col] = CELL_HIDDEN;
+		return 1;
+	}
 }
 
 /***************************************************************************************
