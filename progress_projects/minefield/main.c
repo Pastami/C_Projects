@@ -101,6 +101,11 @@ int main(void) {
 	// Number of remaining flags
 	int remaining_flags = mines;
 
+	// Store the move action, row and column
+	int move_act = 0;
+	int move_row = 0;
+	int move_col = 0;
+
 	// Indicate whether mines were drawn
 	bool mines_drawn = false;
 
@@ -110,8 +115,9 @@ int main(void) {
 	// Number of revealed cells
 	int reveal_counter = 0;
 
-	// End the game when end_game is true
-	bool end_game = false;
+	// End the game if victory or loss is true
+	bool victory = false;
+	bool loss = false;
 	do {
 		print_board(rows, cols, board, remaining_flags);
 
@@ -124,26 +130,34 @@ int main(void) {
 
 		// Convert the positions to the indexes of the row and column and
 		// assign the act, row and column to improve code readability
-		int move_act = move[ACT_INDEX];
-		int move_row = move[ROW_INDEX] - MIN_ROW_INDEX;
-		int move_col = move[COL_INDEX] - MIN_COL_INDEX;
+		move_act = move[ACT_INDEX];
+		move_row = move[ROW_INDEX] - MIN_ROW_INDEX;
+		move_col = move[COL_INDEX] - MIN_COL_INDEX;
 
 		if (move_act == REVEAL) {
+			// Draw the mines if it is not drawn yet
 			if (!mines_drawn) {
 				draw_mines(rows, cols, is_mine, mines, move_row, move_col);
 				mines_drawn = true;
+			}
+
+			// Assign true to loss and continue to the next iteration
+			// if the move cell is a mine
+			if (is_mine[move_row][move_col]) {
+				loss = true;
+				continue;
 			}
 
 			reveal_counter += reveal_cell(rows, cols, board, is_mine, move_row, move_col);
 
 			// End the game if all the cells without mines were revealed
 			if (reveal_counter == total_safe_cells) {
-				end_game = true;
+				victory = true;
 			}
 		} else if (move_act == FLAG) {
 			remaining_flags += flag_cell(rows, cols, board, move_row, move_col);
 		}
-	} while (!end_game);
+	} while (!victory && !loss);
 
 	return 0;
 }
