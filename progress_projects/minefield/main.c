@@ -28,6 +28,9 @@
 #define CELL_HIDDEN '#'
 #define CELL_REVEALED '.'
 #define CELL_FLAGGED 'F'
+#define CELL_TRIGGERED_MINE 'X'
+#define CELL_MINE '*'
+#define CELL_WRONG_FLAG '!'
 
 // Minimum row and column indexes
 #define MIN_ROW_INDEX 'A'
@@ -61,9 +64,12 @@ void read_move(int n, int move[n]);
 bool validate_move(int rows, int cols, char board[rows][cols], int n, int move[n]);
 
 void draw_mines(int rows, int cols, bool is_mine[rows][cols], int mine_counter, int first_move_row, int first_move_col);
+
 int reveal_cell(int rows, int cols, char board[rows][cols], bool is_mine[rows][cols], int move_row, int move_col);
 int flag_cell(int rows, int cols, char board[rows][cols], int move_row, int move_col);
 int adjacent_mine_counter(int rows, int cols, bool is_mine[rows][cols], int move_row, int move_col);
+
+void reveal_mines(int rows, int cols, char board[rows][cols], bool is_mine[rows][cols], int move_row, int move_col);
 
 int read_number(void);
 void clean_buffer(void);
@@ -158,6 +164,9 @@ int main(void) {
 			remaining_flags += flag_cell(rows, cols, board, move_row, move_col);
 		}
 	} while (!victory && !loss);
+
+	reveal_mines(rows, cols, board, is_mine, move_row, move_col);
+	print_board(rows, cols, board, remaining_flags);
 
 	return 0;
 }
@@ -439,6 +448,37 @@ int adjacent_mine_counter(int rows, int cols, bool is_mine[rows][cols], int move
 		}
 	}
 	return mine_counter;
+}
+
+/**************************************************************************************************
+ * REVEAL_MINES: Reveal all the mines in the board. If one cell is flagged and is a mine,         *
+ *               do not change it, but if it is flagged and has no mine, assign CELL_WRONG_FLAG   *
+ *               to the cell. If the move cell is a mine assign CELL_TRIGGERED_MINE to the move   *
+ *               cell                                                                             *
+ **************************************************************************************************/
+void reveal_mines(int rows, int cols, char board[rows][cols], bool is_mine[rows][cols], int move_row, int move_col) {
+	for (int i = 0; i < rows; i++) {
+		for (int j = 0; j < cols; j++) {
+			// Assign CELL_MINE to the cell if it has a mine
+			if (is_mine[i][j]) {
+				// If the cell contains a flag and is a mine, skip the rest of the iteration
+				if (board[i][j] == CELL_FLAGGED) {
+					continue;
+				}
+
+				board[i][j] = CELL_MINE;
+
+			// Assign CELL_WRONG_FLAG if the flag is in one cell without mines
+			} else if (board[i][j] == CELL_FLAGGED) {
+				board[i][j] = CELL_WRONG_FLAG;
+			}
+		}
+	}
+
+	// If the move cell is a mine, assign CELL_TRIGGERED_MINE to the move cell
+	if (is_mine[move_row][move_col]) {
+		board[move_row][move_col] = CELL_TRIGGERED_MINE;
+	}
 }
 
 /*****************************************************************************************
