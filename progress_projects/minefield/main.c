@@ -41,10 +41,11 @@
 #define MINE_INDEX 0
 #define ROW_INDEX 1
 #define COL_INDEX 2
+#define DIFF_INDEX 3
 
 // Length of the move and difficulty arrays
 #define MOVE_LEN 3
-#define DIFF_LEN 3
+#define DIFF_LEN 4
 
 #define ADJACENT_RADIUS 1 // The adjacent cells around the move
 
@@ -71,6 +72,8 @@ int adjacent_mine_counter(int rows, int cols, bool is_mine[rows][cols], int move
 
 void reveal_mines(int rows, int cols, char board[rows][cols], bool is_mine[rows][cols], int move_row, int move_col);
 
+void print_summary(bool victory, int reveal_move_counter, int difficulty);
+
 int read_number(void);
 void clean_buffer(void);
 
@@ -92,7 +95,6 @@ int main(void) {
 	do {
 		printf("Difficulty: ");
 	} while (!read_diff(DIFF_LEN, diff));
-	putchar('\n');
 
 	// Assign the number of rows, columns and mines to improve code readability
 	int rows = diff[ROW_INDEX];
@@ -111,6 +113,9 @@ int main(void) {
 	int move_act = 0;
 	int move_row = 0;
 	int move_col = 0;
+
+	// Count the number of performed revelations
+	int reveal_move_counter = 0;
 
 	// Indicate whether mines were drawn
 	bool mines_drawn = false;
@@ -141,6 +146,8 @@ int main(void) {
 		move_col = move[COL_INDEX] - MIN_COL_INDEX;
 
 		if (move_act == REVEAL) {
+			reveal_move_counter++;
+
 			// Draw the mines if it is not drawn yet
 			if (!mines_drawn) {
 				draw_mines(rows, cols, is_mine, mines, move_row, move_col);
@@ -167,6 +174,7 @@ int main(void) {
 
 	reveal_mines(rows, cols, board, is_mine, move_row, move_col);
 	print_board(rows, cols, board, remaining_flags);
+	print_summary(victory, reveal_move_counter, diff[DIFF_INDEX]);
 
 	return 0;
 }
@@ -201,6 +209,9 @@ bool read_diff(int n, int diff[n]) {
 			printf("Invalid difficulty!\n\n");
 			return false;
 	}
+
+	diff[DIFF_INDEX] = difficulty;
+
 	return true;
 }
 
@@ -222,7 +233,7 @@ void initialize_arrays(int rows, int cols, char board[rows][cols], bool is_mine[
  *              current state of the board.                                               *
  ******************************************************************************************/
 void print_board(int rows, int cols, char board[rows][cols], int remaining_flags) {
-	printf("Remaining flags: %d\n\n", remaining_flags);
+	printf("\nRemaining flags: %d\n\n", remaining_flags);
 
 	printf("   ");
 	for (int i = 0; i < cols; i++) {
@@ -450,12 +461,11 @@ int adjacent_mine_counter(int rows, int cols, bool is_mine[rows][cols], int move
 	return mine_counter;
 }
 
-/**************************************************************************************************
- * REVEAL_MINES: Reveal all the mines in the board. If one cell is flagged and is a mine,         *
- *               do not change it, but if it is flagged and has no mine, assign CELL_WRONG_FLAG   *
- *               to the cell. If the move cell is a mine assign CELL_TRIGGERED_MINE to the move   *
- *               cell                                                                             *
- **************************************************************************************************/
+/***************************************************************************************************
+ * REVEAL_MINES: Reveal all the mines in the board array. If any cell is flagged and is a mine,    *
+ *               do not change it, but if it is flagged and has no mine, assign CELL_WRONG_FLAG.   *
+ *               If the move cell is a mine, assign CELL_TRIGGERED_MINE to the move cell.          *
+ ***************************************************************************************************/
 void reveal_mines(int rows, int cols, char board[rows][cols], bool is_mine[rows][cols], int move_row, int move_col) {
 	for (int i = 0; i < rows; i++) {
 		for (int j = 0; j < cols; j++) {
@@ -478,6 +488,33 @@ void reveal_mines(int rows, int cols, char board[rows][cols], bool is_mine[rows]
 	// If the move cell is a mine, assign CELL_TRIGGERED_MINE to the move cell
 	if (is_mine[move_row][move_col]) {
 		board[move_row][move_col] = CELL_TRIGGERED_MINE;
+	}
+}
+
+/*******************************************************************************************
+ * PRINT_SUMMARY: Print the victory or loss message, the number of performed revelations   *
+ *                and the selected difficulty.                                             *
+ *******************************************************************************************/
+void print_summary(bool victory, int reveal_move_counter, int difficulty) {
+	if (victory) {
+		printf("You won!\n");
+	} else {
+		printf("You lost...\n");
+	}
+
+	printf("Performed revelations: %d\n", reveal_move_counter);
+	printf("Difficulty: ");
+
+	switch (difficulty) {
+		case BEGINNER_DIFF:
+			printf("beginner\n\n");
+			break;
+		case INTERMEDIARY_DIFF:
+			printf("intermediary\n\n");
+			break;
+		case SPECIALIST_DIFF:
+			printf("specialist\n\n");
+			break;
 	}
 }
 
