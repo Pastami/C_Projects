@@ -156,8 +156,8 @@ void print_rules(void) {
 }
 
 /***********************************************************************************
- * READ_OPTION: Read a menu option. Return INVALID_INPUT if the input is invalid   *
- *              or return the option value if it is valid.                         *
+ * READ_OPTION: Read a menu option and return it, or return INVALID_INPUT if the   *
+ *              option is invalid.                                                 *
  ***********************************************************************************/
 int read_option(void) {
 	int option = read_number();
@@ -266,12 +266,11 @@ void play(void) {
 	print_summary(victory, reveal_move_counter, diff[DIFF_INDEX]);
 }
 
-/***************************************************************************************
- * READ_DIFF: Call read_number() to read the difficulty and validate it in a switch.   *
- *            If the difficulty is invalid, print an error message and return false;   *
- *            if it is valid, store the number of rows, columns and mines in the       *
- *            diff array and return true.                                              *
- ***************************************************************************************/
+/***********************************************************************************
+ * READ_DIFF: Read the difficulty and store it, with its number of rows, columns   *
+ *            and mines, in the diff array. Return true if the difficulty is       *
+ *            valid or false if it is invalid.                                     *
+ ***********************************************************************************/
 bool read_diff(int n, int diff[n]) {
 	int difficulty = read_number();
 
@@ -315,10 +314,10 @@ void initialize_arrays(int rows, int cols, char board[rows][cols], bool is_mine[
 	}
 }
 
-/******************************************************************************************
- * PRINT_BOARD: Print the number of remaining flags, the row and column indexes and the   *
- *              current state of the board.                                               *
- ******************************************************************************************/
+/**********************************************************************************
+ * PRINT_BOARD: Print the number of remaining flags, the row and column indexes   *
+ *              and the current state of the board.                               *
+ **********************************************************************************/
 void print_board(int rows, int cols, char board[rows][cols], int remaining_flags) {
 	printf("\nRemaining flags: %d\n\n", remaining_flags);
 
@@ -338,12 +337,11 @@ void print_board(int rows, int cols, char board[rows][cols], int remaining_flags
 	putchar('\n');
 }
 
-/*************************************************************************************
- * READ_MOVE: Initialize the move array with INVALID_INPUT, then assign the action   *
- *            and row positions in uppercase form, and finally assign the column     *
- *            position with read_number(). If the for loop encounters a newline      *
- *            character in the input, return.                                        *
- *************************************************************************************/
+/************************************************************************************
+ * READ_MOVE: Read the move and store its action, row and column in the move        *
+ *            array. The action and the row are stored in uppercase form, and the   *
+ *            positions that were not read stay as INVALID_INPUT.                   *
+ ************************************************************************************/
 void read_move(int n, int move[n]) {
 	// Initialize the array
 	for (int i = 0; i < n; i++) {
@@ -354,6 +352,7 @@ void read_move(int n, int move[n]) {
 	for (int i = ACT_INDEX; i <= ROW_INDEX; i++) {
 		int ch = getchar();
 
+		// Skip the blank spaces before the character
 		ch = skip_spaces(ch);
 
 		if (ch == '\n') {
@@ -367,12 +366,11 @@ void read_move(int n, int move[n]) {
 	move[COL_INDEX] = read_number();
 }
 
-/*****************************************************************************************
- * VALIDATE_MOVE: Validate the positions stored in the move array and the move cell      *
- *                in the board array; return false and print an error message if any     *
- *                position or cell is invalid, or return true if the positions and the   *
- *                cell are valid.                                                        *
- *****************************************************************************************/
+/*********************************************************************************
+ * VALIDATE_MOVE: Validate the positions stored in the move array and the move   *
+ *                cell in the board array. Print an error message and return     *
+ *                false if the move is invalid, or return true if it is valid.   *
+ *********************************************************************************/
 bool validate_move(int rows, int cols, char board[rows][cols], int n, int move[n]) {
 	int move_act = move[ACT_INDEX];
 	int move_row = move[ROW_INDEX];
@@ -422,12 +420,8 @@ bool validate_move(int rows, int cols, char board[rows][cols], int n, int move[n
 }
 
 /***********************************************************************************
- * DRAW_MINES: Draw the row and column, then verify whether the drawn cell         *
- *             already has a mine or is in the adjacent radius (the cells around   *
- *             the first move); in either case, draw the row and column again.     *
- *             If the drawn row and column pass the verification, assign true to   *
- *             is_mine[drawn_row][drawn_col] and decrement the mine counter.       *
- *             The loop ends when the counter reaches 0.                           *
+ * DRAW_MINES: Draw mine_counter mines in the is_mine array, except in the first   *
+ *             move cell and in the cells adjacent to it.                          *
  ***********************************************************************************/
 void draw_mines(int rows, int cols, bool is_mine[rows][cols], int mine_counter, int first_move_row, int first_move_col) {
 	while (mine_counter != 0) {
@@ -452,43 +446,38 @@ void draw_mines(int rows, int cols, bool is_mine[rows][cols], int mine_counter, 
 	}
 }
 
-/*****************************************************************************************
- * REVEAL_CELL: Reveal the move cell and the adjacent cells if adjacent_mine_counter()   *
- *              does not find any adjacent mine. Return 0 if the move is out of the      *
- *              bounds of the board or if the cell is already revealed or flagged.       *
- *              Return 1 and assign the number of adjacent mines to the board array if   *
- *              adjacent_mine_counter() finds at least one adjacent mine. If the move    *
- *              cell does not have any adjacent mine, assign CELL_REVEALED to the board  *
- *              array, call reveal_cell() recursively for each adjacent cell, and        *
- *              return the number of revealed cells.                                     *
- *****************************************************************************************/
+/************************************************************************************
+ * REVEAL_CELL: Reveal the move cell and, if it has no adjacent mines, its          *
+ *              adjacent cells too. Return the number of revealed cells, which is   *
+ *              0 if the move cell is out of the board or is already revealed or    *
+ *              flagged.                                                            *
+ ************************************************************************************/
 int reveal_cell(int rows, int cols, char board[rows][cols], bool is_mine[rows][cols], int move_row, int move_col) {
-	// Return 0 if move_row or move_col are negative or greater
-	// than or equal to the number of rows or columns
+	// Return 0 if the move cell is out of the board
 	if (move_row < 0 || move_col < 0 || move_row >= rows || move_col >= cols) {
 		return 0;
 	}
 
-	// Return 0 if the cell is not the CELL_HIDDEN character
+	// Return 0 if the move cell is not hidden
 	if (board[move_row][move_col] != CELL_HIDDEN) {
 		return 0;
 	}
 
 	int mines = adjacent_mine_counter(rows, cols, is_mine, move_row, move_col);
-	// Assign the number of adjacent mines and return 1 if the adjacent_mine_counter()
-	// function finds at least one mine
+	// Reveal the move cell with its adjacent mine count and return 1
+	// if it has adjacent mines
 	if (mines != 0) {
 		board[move_row][move_col] = DIGIT_MIN + mines;
 		return 1;
 	}
 
-	// Reveal the cell
+	// Reveal the move cell
 	board[move_row][move_col] = CELL_REVEALED;
 
 	// Count the number of revealed cells
 	int reveal_counter = 1;
 
-	// Call the reveal_cell() function recursively and increment the reveal_counter
+	// Reveal the adjacent cells and add them to the reveal_counter
 	for (int i = move_row - ADJACENT_RADIUS; i <= move_row + ADJACENT_RADIUS; i++) {
 		for (int j = move_col - ADJACENT_RADIUS; j <= move_col + ADJACENT_RADIUS; j++) {
 			reveal_counter += reveal_cell(rows, cols, board, is_mine, i, j);
@@ -498,11 +487,11 @@ int reveal_cell(int rows, int cols, char board[rows][cols], bool is_mine[rows][c
 	return reveal_counter;
 }
 
-/**************************************************************************************
- * FLAG_CELL: Flag the move cell if it is not flagged or unflag it if it is already   *
- *            flagged. Return -1 if the cell was flagged or 1 if it was unflagged,    *
- *            which is the change in the number of remaining flags.                   *
- **************************************************************************************/
+/************************************************************************************
+ * FLAG_CELL: Flag the move cell if it is not flagged, or unflag it if it is        *
+ *            already flagged. Return the change in the number of remaining flags   *
+ *            (-1 or 1).                                                            *
+ ************************************************************************************/
 int flag_cell(int rows, int cols, char board[rows][cols], int move_row, int move_col) {
 	// Flag or unflag the cell
 	if (board[move_row][move_col] != CELL_FLAGGED) {
@@ -514,25 +503,20 @@ int flag_cell(int rows, int cols, char board[rows][cols], int move_row, int move
 	}
 }
 
-/***************************************************************************************
- * ADJACENT_MINE_COUNTER: Count the number of adjacent mines of the move. If i or j    *
- *                        are negative, greater than or equal to the number of rows or *
- *                        columns, or equal to the move row and column, continue to    *
- *                        the next iteration. After the loop, return mine_counter.     *
- ***************************************************************************************/
+/**********************************************************************************
+ * ADJACENT_MINE_COUNTER: Return the number of mines adjacent to the move cell.   *
+ **********************************************************************************/
 int adjacent_mine_counter(int rows, int cols, bool is_mine[rows][cols], int move_row, int move_col) {
 	int mine_counter = 0;
-	// Count the number of mines
+	// Count the mines in the adjacent cells
 	for (int i = move_row - ADJACENT_RADIUS; i <= move_row + ADJACENT_RADIUS; i++) {
 		for (int j = move_col - ADJACENT_RADIUS; j <= move_col + ADJACENT_RADIUS; j++) {
-			// Continue to the next iteration if i or j are negative or
-			// greater than or equal to the number of rows or columns
+			// Continue to the next iteration if the cell is out of the board
 			if (i < 0 || j < 0 || i >= rows || j >= cols) {
 				continue;
 			}
 
-			// Continue to the next iteration if i and j are
-			// equal to the move row and column
+			// Continue to the next iteration if the cell is the move cell
 			if (i == move_row && j == move_col) {
 				continue;
 			}
@@ -545,24 +529,24 @@ int adjacent_mine_counter(int rows, int cols, bool is_mine[rows][cols], int move
 	return mine_counter;
 }
 
-/***************************************************************************************************
- * REVEAL_MINES: Reveal all the mines in the board array. If any cell is flagged and is a mine,    *
- *               do not change it, but if it is flagged and has no mine, assign CELL_WRONG_FLAG.   *
- *               If the move cell is a mine, assign CELL_TRIGGERED_MINE to the move cell.          *
- ***************************************************************************************************/
+/************************************************************************************
+ * REVEAL_MINES: Reveal all the mines in the board array, keeping the flags that    *
+ *               are on mines. Mark the flags that are not on mines with            *
+ *               CELL_WRONG_FLAG and the triggered mine with CELL_TRIGGERED_MINE.   *
+ ************************************************************************************/
 void reveal_mines(int rows, int cols, char board[rows][cols], bool is_mine[rows][cols], int move_row, int move_col) {
 	for (int i = 0; i < rows; i++) {
 		for (int j = 0; j < cols; j++) {
 			// Assign CELL_MINE to the cell if it has a mine
 			if (is_mine[i][j]) {
-				// If the cell contains a flag and is a mine, skip the rest of the iteration
+				// Continue to the next iteration if the mine is flagged
 				if (board[i][j] == CELL_FLAGGED) {
 					continue;
 				}
 
 				board[i][j] = CELL_MINE;
 
-			// Assign CELL_WRONG_FLAG if the flag is in one cell without mines
+			// Assign CELL_WRONG_FLAG if the cell is flagged and has no mine
 			} else if (board[i][j] == CELL_FLAGGED) {
 				board[i][j] = CELL_WRONG_FLAG;
 			}
@@ -575,10 +559,10 @@ void reveal_mines(int rows, int cols, char board[rows][cols], bool is_mine[rows]
 	}
 }
 
-/*******************************************************************************************
- * PRINT_SUMMARY: Print the victory or loss message, the number of performed revelations   *
- *                and the selected difficulty.                                             *
- *******************************************************************************************/
+/*******************************************************************************
+ * PRINT_SUMMARY: Print the victory or loss message, the number of performed   *
+ *                revelations and the selected difficulty.                     *
+ *******************************************************************************/
 void print_summary(bool victory, int reveal_move_counter, int difficulty) {
 	if (victory) {
 		printf("You won!\n");
@@ -602,41 +586,40 @@ void print_summary(bool victory, int reveal_move_counter, int difficulty) {
 	}
 }
 
-/*****************************************************************************************
- * READ_NUMBER: Read each digit of a number with char type and assemble an int number    *
- *              then return the number. If the input is invalid, return INVALID_INPUT.   *
- *****************************************************************************************/
+/***********************************************************************************
+ * READ_NUMBER: Read a number from the input and return it, ignoring the blank     *
+ *              spaces around it. If the input is invalid, return INVALID_INPUT.   *
+ ***********************************************************************************/
 int read_number(void) {
 	char ch = getchar();
 
+	// Skip the blank spaces before the number
 	ch = skip_spaces(ch);
 
 	char sign = 0;
-	// If the number has a '-' sign, it is assigned to the variable sign.
-	// Then getchar() reads another character and the character is assigned to ch
+	// Store the '-' sign if the number has one
 	if (ch == '-') {
 		sign = ch;
 
 		ch = getchar();
 	}
 
-	// If the next character is the newline, the input is invalid
+	// Return INVALID_INPUT if the input has no digits
 	if (ch == '\n') {
 		return INVALID_INPUT;
 	}
 
 	int number = 0;
-	// Assemble the number
+	// Assemble the number from the digits
 	while (DIGIT_MIN <= ch && ch <= DIGIT_MAX) {
 		int digit = ch - DIGIT_MIN;
 
-		// Calculate the maximum value that the variable number can have
-		// before it exceeds the value of NUMBER_MAX
+		// Calculate the maximum value that number can have before the
+		// next digit makes it exceed NUMBER_MAX
 		int max_accumulated = (NUMBER_MAX - digit) / 10;
 
-		// If number is bigger than max_accumulated, it will exceed
-		// NUMBER_MAX in the next operation. Call clean_buffer() and
-		// return INVALID_INPUT
+		// Call clean_buffer() and return INVALID_INPUT if the number
+		// would exceed NUMBER_MAX
 		if (number > max_accumulated) {
 			clean_buffer();
 
@@ -648,16 +631,18 @@ int read_number(void) {
 		ch = getchar();
 	}
 
+	// Skip the blank spaces after the number
 	ch = skip_spaces(ch);
 
-	// If the next character is not the newline, the input is invalid
+	// Call clean_buffer() and return INVALID_INPUT if there is anything
+	// else after the number
 	if (ch != '\n') {
 		clean_buffer();
 
 		return INVALID_INPUT;
 	}
 
-	// If the value of sign is '-', return the negative value of number
+	// Return the negative number if the number has the '-' sign
 	if (sign == '-') {
 		return -number;
 	}
@@ -665,9 +650,9 @@ int read_number(void) {
 	return number;
 }
 
-/*****************************************************************************
- * SKIP_SPACES: Skip blank spaces and return the first non-blank character.  *
- *****************************************************************************/
+/******************************************************************************
+ * SKIP_SPACES: Skip blank spaces and return the first non-blank character.   *
+ ******************************************************************************/
 char skip_spaces(char ch) {
 	while (ch == ' ') {
 		ch = getchar();
