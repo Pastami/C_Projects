@@ -84,6 +84,7 @@ void reveal_mines(int rows, int cols, char board[rows][cols], bool is_mine[rows]
 void print_summary(bool victory, int reveal_move_counter, int difficulty);
 
 int read_number(void);
+char skip_spaces(char ch);
 void clean_buffer(void);
 
 int main(void) {
@@ -353,10 +354,7 @@ void read_move(int n, int move[n]) {
 	for (int i = ACT_INDEX; i <= ROW_INDEX; i++) {
 		int ch = getchar();
 
-		// Skip blank spaces
-		while (ch == ' ') {
-			ch = getchar();
-		}
+		ch = skip_spaces(ch);
 
 		if (ch == '\n') {
 			return;
@@ -611,6 +609,8 @@ void print_summary(bool victory, int reveal_move_counter, int difficulty) {
 int read_number(void) {
 	char ch = getchar();
 
+	ch = skip_spaces(ch);
+
 	char sign = 0;
 	// If the number has a '-' sign, it is assigned to the variable sign.
 	// Then getchar() reads another character and the character is assigned to ch
@@ -648,6 +648,8 @@ int read_number(void) {
 		ch = getchar();
 	}
 
+	ch = skip_spaces(ch);
+
 	// If the next character is not the newline, the input is invalid
 	if (ch != '\n') {
 		clean_buffer();
@@ -661,6 +663,17 @@ int read_number(void) {
 	}
 
 	return number;
+}
+
+/*****************************************************************************
+ * SKIP_SPACES: Skip blank spaces and return the first non-blank character.  *
+ *****************************************************************************/
+char skip_spaces(char ch) {
+	while (ch == ' ') {
+		ch = getchar();
+	}
+
+	return ch;
 }
 
 /********************************************************************************
