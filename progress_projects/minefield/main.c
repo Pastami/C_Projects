@@ -4,6 +4,11 @@
 #include <stdlib.h>
 #include <time.h>
 
+// Menu options
+#define PLAY 1
+#define RULES 2
+#define EXIT 3
+
 // Difficulty options
 #define BEGINNER_DIFF 1
 #define INTERMEDIARY_DIFF 2
@@ -56,6 +61,10 @@
 #define NUMBER_MAX 32767 // The maximum accepted by a 16-bit integer
 #define INVALID_INPUT (-1) // This program does not use negative numbers, so the invalid input can be a negative number
 
+int read_option(void);
+void play(void);
+void print_rules(void);
+
 bool read_diff(int n, int diff[n]);
 
 void initialize_arrays(int rows, int cols, char board[rows][cols], bool is_mine[rows][cols]);
@@ -85,6 +94,85 @@ int main(void) {
 	// Initialize the random number generator
 	srand((unsigned) time(NULL));
 
+	int option = 0;
+	do {
+		printf("Select an option:\n");
+		printf("1 - Play\n");
+		printf("2 - Rules\n");
+		printf("3 - Exit\n\n");
+		do {
+			printf("Option: ");
+			option = read_option();
+		} while (option == INVALID_INPUT);
+
+		putchar('\n');
+		switch (option) {
+			case PLAY:
+				play();
+				break;
+			case RULES:
+				print_rules();
+				break;
+			case EXIT:
+				printf("Thanks for playing!\n");
+				break;
+		}
+	} while (option != EXIT);
+
+	return 0;
+}
+
+/***********************************************
+ * PRINT_RULES: Print the rules of the game.   *
+ ***********************************************/
+void print_rules(void) {
+	printf("RULES\n\n");
+
+	printf("Goal: reveal all the cells that do not have a mine.\n\n");
+
+	printf("Move: type the action, the row letter and the column number.\n");
+	printf("  R - reveal a cell (example: r C4)\n");
+	printf("  F - flag or unflag a cell (example: f B3)\n");
+	printf("Uppercase and lowercase letters are accepted.\n\n");
+
+	printf("Symbols:\n");
+	printf("  #  hidden cell\n");
+	printf("  .  revealed cell with no adjacent mines\n");
+	printf("  1 to 8  number of adjacent mines\n");
+	printf("  F  flagged cell\n");
+	printf("  *  mine (shown only at the end of the game)\n");
+	printf("  X  mine that you triggered\n");
+	printf("  !  flag placed on a cell without a mine\n\n");
+
+	printf("The first reveal is always safe, and so are its adjacent cells.\n");
+	printf("Revealing a cell with no adjacent mines reveals its adjacent cells too.\n");
+	printf("A flagged cell cannot be revealed. Unflag it first.\n");
+	printf("The remaining flags counter starts at the number of mines and\n");
+	printf("can become negative. It does not tell whether a flag is correct.\n\n");
+
+	printf("You win when all the cells without mines are revealed.\n");
+	printf("You lose when you reveal a mine.\n\n");
+}
+
+/***********************************************************************************
+ * READ_OPTION: Read a menu option. Return INVALID_INPUT if the input is invalid   *
+ *              or return the option value if it is valid.                         *
+ ***********************************************************************************/
+int read_option(void) {
+	int option = read_number();
+
+	if (option < PLAY || option > EXIT) {
+		printf("Invalid option!\n\n");
+		return INVALID_INPUT;
+	}
+
+	return option;
+}
+
+/*************************************
+ * PLAY: Play a game of minefield.   *
+ *************************************/
+void play(void) {
 	printf("Select the difficulty:\n");
 	printf("1 - Beginner\n");
 	printf("2 - Intermediary\n");
@@ -135,7 +223,7 @@ int main(void) {
 		int move[MOVE_LEN];
 		// Read and validate the move input
 		do {
-			printf("Enter a move (example: r F10): ");
+			printf("Enter a move (example: r C4): ");
 			read_move(MOVE_LEN, move);
 		} while (!validate_move(rows, cols, board, MOVE_LEN, move));
 
@@ -175,8 +263,6 @@ int main(void) {
 	reveal_mines(rows, cols, board, is_mine, move_row, move_col);
 	print_board(rows, cols, board, remaining_flags);
 	print_summary(victory, reveal_move_counter, diff[DIFF_INDEX]);
-
-	return 0;
 }
 
 /***************************************************************************************
@@ -346,26 +432,26 @@ bool validate_move(int rows, int cols, char board[rows][cols], int n, int move[n
  *             The loop ends when the counter reaches 0.                           *
  ***********************************************************************************/
 void draw_mines(int rows, int cols, bool is_mine[rows][cols], int mine_counter, int first_move_row, int first_move_col) {
-    while (mine_counter != 0) {
-        // Draw the row and the column
-        int drawn_row = rand() % rows;
-        int drawn_col = rand() % cols;
+	while (mine_counter != 0) {
+		// Draw the row and the column
+		int drawn_row = rand() % rows;
+		int drawn_col = rand() % cols;
 
-        // If the cell already has a mine, draw again
-        if (is_mine[drawn_row][drawn_col]) {
-            continue;
-        }
+		// If the cell already has a mine, draw again
+		if (is_mine[drawn_row][drawn_col]) {
+			continue;
+		}
 
-        // If the cell is in the adjacent radius of the first move, draw again
-        if (first_move_row - ADJACENT_RADIUS <= drawn_row && drawn_row <= first_move_row + ADJACENT_RADIUS) {
-            if (first_move_col - ADJACENT_RADIUS <= drawn_col && drawn_col <= first_move_col + ADJACENT_RADIUS) {
-                continue;
-            }
-        }
+		// If the cell is in the adjacent radius of the first move, draw again
+		if (first_move_row - ADJACENT_RADIUS <= drawn_row && drawn_row <= first_move_row + ADJACENT_RADIUS) {
+			if (first_move_col - ADJACENT_RADIUS <= drawn_col && drawn_col <= first_move_col + ADJACENT_RADIUS) {
+				continue;
+			}
+		}
 
-        is_mine[drawn_row][drawn_col] = true;
-        mine_counter--;
-    }
+		is_mine[drawn_row][drawn_col] = true;
+		mine_counter--;
+	}
 }
 
 /*****************************************************************************************
@@ -454,7 +540,7 @@ int adjacent_mine_counter(int rows, int cols, bool is_mine[rows][cols], int move
 			}
 
 			if (is_mine[i][j]) {
-			 	mine_counter++;
+				mine_counter++;
 			}
 		}
 	}
