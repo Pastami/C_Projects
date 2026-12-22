@@ -2,6 +2,8 @@
 
 void print_menu(char account);
 
+void clear_buffer(void);
+
 int main(void) {
 	printf("=====================\n");
 	printf("     POCKET BANK     \n");
@@ -26,4 +28,13 @@ void print_menu(char account) {
 	printf("5 - Check balance\n");
 	printf("6 - Switch account\n");
 	printf("7 - Exit\n\n");
+}
+
+/*****************************************************************
+ * clear_buffer: Consume the remaining characters in the buffer. *
+ *****************************************************************/
+void clear_buffer(void) {
+	while (getchar() != '\n') {
+		;
+	}
 }
