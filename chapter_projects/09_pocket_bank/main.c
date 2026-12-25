@@ -21,10 +21,26 @@ int main(void) {
 	printf("=====================\n\n");
 
 	char account = 'A';
-	print_menu(account);
-	read_option(MENU_WITHDRAW, MENU_EXIT);
-
-	return 0;
+	for (;;) {
+		print_menu(account);
+		char option = read_option(MENU_WITHDRAW, MENU_EXIT);
+		switch (option) {
+			case MENU_WITHDRAW:
+				break;
+			case MENU_DEPOSIT:
+				break;
+			case MENU_TRANSFER:
+				break;
+			case MENU_HISTORY:
+				break;
+			case MENU_BALANCE:
+				break;
+			case MENU_SWITCH:
+				break;
+			case MENU_EXIT:
+				return 0;
+		}
+	}
 }
 
 /************************************************************************
