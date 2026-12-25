@@ -1,6 +1,17 @@
 #include <stdio.h>
+#include <ctype.h>
+
+#define MENU_WITHDRAW '1'
+#define MENU_DEPOSIT '2'
+#define MENU_TRANSFER '3'
+#define MENU_HISTORY '4'
+#define MENU_BALANCE '5'
+#define MENU_SWITCH '6'
+#define MENU_EXIT '7'
 
 void print_menu(char account);
+
+char read_option(char min_option, char max_option);
 
 void clear_buffer(void);
 
@@ -11,6 +22,7 @@ int main(void) {
 
 	char account = 'A';
 	print_menu(account);
+	read_option(MENU_WITHDRAW, MENU_EXIT);
 
 	return 0;
 }
@@ -21,13 +33,51 @@ int main(void) {
 void print_menu(char account) {
 	printf("Current account: %c\n\n", account);
 
-	printf("1 - Withdraw\n");
-	printf("2 - Deposit\n");
-	printf("3 - Transfer\n");
-	printf("4 - View history\n");
-	printf("5 - Check balance\n");
-	printf("6 - Switch account\n");
-	printf("7 - Exit\n\n");
+	printf("%c - Withdraw\n", MENU_WITHDRAW);
+	printf("%c - Deposit\n", MENU_DEPOSIT);
+	printf("%c - Transfer\n", MENU_TRANSFER);
+	printf("%c - View history\n", MENU_HISTORY);
+	printf("%c - Check balance\n", MENU_BALANCE);
+	printf("%c - Switch account\n", MENU_SWITCH);
+	printf("%c - Exit\n\n", MENU_EXIT);
+}
+
+/************************************************************************************************
+ * read_option: Return a single character (converted to uppercase if it is a letter). If the    *
+ *              input is empty, out of range or has too many characters, print an error message *
+ *              and ask the user for a new input.                                               *
+ ************************************************************************************************/
+char read_option(char min_option, char max_option) {
+	// Ask for an input until it is valid
+	char ch;
+	for (;;) {
+		printf("Enter an option: ");
+		ch = toupper((unsigned char) getchar());
+
+		// Verify whether the input is empty or not
+		if (ch == '\n') {
+			printf("Empty option! Enter a character between %c and %c!\n\n", min_option, max_option);
+			continue;
+		}
+
+		// Verify whether the input is out of range or not
+		if (ch < min_option || ch > max_option) {
+			printf("Invalid option! Enter a character between %c and %c!\n\n", min_option, max_option);
+			clear_buffer();
+			continue;
+		}
+
+		// Verify whether the input has more than one character or not
+		if (getchar() != '\n') {
+			printf("Too many characters! Enter a character between %c and %c!\n\n", min_option, max_option);
+			clear_buffer();
+			continue;
+		}
+
+		break;
+	}
+
+	return ch;
 }
 
 /*****************************************************************
